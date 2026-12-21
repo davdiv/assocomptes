@@ -3,6 +3,7 @@ var klass = require("hsp/klass");
 
 var formatCurrency = require("../../utils/formatCurrency");
 var viewDate = require("../dates/view.hsp.js");
+var viewCardPaymentType = require("../cardPaymentTypes/view.hsp.js");
 </script>
 
 <template id="itemsHeader" args="title, image, total">
@@ -10,8 +11,8 @@ var viewDate = require("../dates/view.hsp.js");
     <div class="block" style="min-width: 150px;">
         <h2>{title}</h2>
         <table class="table">
-            <tr><th>Nombre</th><td>{total.number}</td></tr>
-            <tr><th>Montant</th><td>{formatCurrency(total.total)}</td></tr>
+            <tr><th>Nombre</th><td>{total ? total.number : 0}</td></tr>
+            <tr><th>Montant</th><td>{formatCurrency(total ? total.total : 0)}</td></tr>
         </table>
     </div>
 </template>
@@ -47,7 +48,7 @@ var viewDate = require("../dates/view.hsp.js");
     {if itemsArray && itemsArray.length}
     <table class="table table-striped table-hover">
     <thead>
-        <tr><th>Banque</th><th>Numéro</th><th>Date</th><th>Montant</th><th></th></tr>
+        <tr><th>Banque</th><th>Numéro</th><th>Date</th><th>Montant</th></tr>
     </thead>
     <tbody>                
         {foreach index,item in itemsArray}
@@ -63,16 +64,41 @@ var viewDate = require("../dates/view.hsp.js");
     {/if}
 </template>
 
+<template id="cardPaymentsTable" args="title, image, total, itemsArray">
+    <#itemsHeader title="{title}" image="{image}" total="{total}" />
+    {if itemsArray && itemsArray.length}
+    <table class="table table-striped table-hover">
+    <thead>
+        <tr><th>Type</th><th>Date</th><th>Montant</th></tr>
+    </thead>
+    <tbody>
+        {foreach index,item in itemsArray}
+            <tr>
+                <td><#viewCardPaymentType data="{item.type}"/></td>
+                <td><#viewDate data="{item.date}"/></td>
+                <td>{formatCurrency(item.total)}</td>
+            </tr>
+        {/foreach}
+    </tbody>
+    </table>
+    {/if}
+</template>
+
 <template id="cashboxDetailsTemplate" args="data">
     <div class="row">
-    <div class="col-md-4">
+    <div class="col-md-6">
         <#itemsTable title="Billets" image="banknotes" total="{data.total.banknotes}" itemsArray="{data.banknotes}"/>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-6">
         <#itemsTable title="Pièces" image="coins" total="{data.total.coins}" itemsArray="{data.coins}"/>
     </div>
-    <div class="col-md-4">
+    </div>
+    <div class="row">
+    <div class="col-md-6">
         <#checksTable title="Chèques" image="checks" total="{data.total.checks}" itemsArray="{data.checks}"/>
+    </div>
+    <div class="col-md-6">
+        <#cardPaymentsTable title="Carte bancaire" image="card-payments" total="{data.total.cardPayments}" itemsArray="{data.cardPayments}"/>
     </div>
     </div>
 </template>

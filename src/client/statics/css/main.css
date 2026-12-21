@@ -59,6 +59,10 @@
 	background-image: url(../images/checks.png);
 }
 
+.img-lg-card-payments {
+	background-image: url(../images/card-payments.svg);
+}
+
 .nav li a a.close {
 	margin-right: -5px;
 }

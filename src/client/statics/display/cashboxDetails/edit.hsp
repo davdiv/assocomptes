@@ -5,6 +5,7 @@ var formatCurrency = require("../../utils/formatCurrency");
 var cashCountField = require("./utils/cashCountField.hsp.js");
 var dateField = require("../dates/field.hsp.js");
 var amountField = require("../../widgets/amountField.hsp.js");
+var cardPaymentTypeField = require("../cardPaymentTypes/field.hsp.js");
 
 var Ctrl = klass({
     $attributes: {
@@ -16,23 +17,29 @@ var Ctrl = klass({
             type: "callback"
         }
     },
-    addCheck : function() {
+    addRow : function(prop, defaultItem) {
         var data = this.data;
-        if (!data.checks) {
-            data.checks = [];
+        if (!data[prop]) {
+            data[prop] = [];
         }
-        data.checks.push({
-            total: 0
-        });
+        data[prop].push(defaultItem);
         this.onchange();
     },
-    removeCheck: function(index) {
-        this.data.checks.splice(index,1);
+    removeRow: function(prop, index) {
+        this.data[prop].splice(index, 1);
         this.onchange();
     },
-    clearChecks: function() {
-        this.data.checks.splice(0, this.data.checks.length);
+    clearRows: function(prop) {
+        if (this.data[prop]) {
+            this.data[prop].splice(0, this.data[prop].length);
+        }
         this.onchange();
+    },
+    addCheck : function() {
+        this.addRow("checks", { total: 0 });
+    },
+    addCardPayment : function() {
+        this.addRow("cardPayments", { type: "sumup", total: 0 });
     },
     clear: function (array) {
         array.forEach(function (item) {
@@ -48,8 +55,8 @@ var Ctrl = klass({
     <div class="block" style="min-width: 150px;">
         <h2>{title}</h2>
         <table class="table">
-            <tr><th>Nombre</th><td>{total.number}</td></tr>
-            <tr><th>Montant</th><td>{formatCurrency(total.total)}</td></tr>
+            <tr><th>Nombre</th><td>{total ? total.number : 0}</td></tr>
+            <tr><th>Montant</th><td>{formatCurrency(total ? total.total : 0)}</td></tr>
         </table>
     </div>
 </template>
@@ -67,7 +74,7 @@ var Ctrl = klass({
 <template id="checksTable" args="title, image, total, itemsArray, controller">
     <#itemsHeader title="{title}" image="{image}" total="{total}" />
     <div>
-        <button class="btn btn-link" onclick="{controller.clearChecks()}">Effacer</button>
+        <button class="btn btn-link" onclick="{controller.clearRows('checks')}">Effacer</button>
     </div>
     <table class="table table-striped table-hover">
     <thead>
@@ -81,7 +88,7 @@ var Ctrl = klass({
                 <td><input value="{item.checkNumber}" type="text" class="form-control input-sm"></td>
                 <td><#dateField value="{item.checkDate}"/></td>
                 <td><#amountField value="{item.total}" onchange="{controller.onchange()}"/></td>
-                <td><button title="Supprimer cette ligne" type="button" class="btn btn-default btn-xs" onclick="{controller.removeCheck(index)}">
+                <td><button title="Supprimer cette ligne" type="button" class="btn btn-default btn-xs" onclick="{controller.removeRow('checks', index)}">
                     <span class="glyphicon glyphicon-minus"></span>
                 </button></td>
             </tr>
@@ -100,16 +107,56 @@ var Ctrl = klass({
     </table>
 </template>
 
+<template id="cardPaymentsTable" args="title, image, total, itemsArray, controller">
+    <#itemsHeader title="{title}" image="{image}" total="{total}" />
+    <div>
+        <button class="btn btn-link" onclick="{controller.clearRows('cardPayments')}">Effacer</button>
+    </div>
+    <table class="table table-striped table-hover">
+    <thead>
+        <tr><th style="min-width: 170px;">Type</th><th>Date</th><th>Montant</th><th></th></tr>
+    </thead>
+    <tbody>
+        {if itemsArray}
+        {foreach index,item in itemsArray}
+            <tr>
+                <td><#cardPaymentTypeField value="{item.type}"/></td>
+                <td><#dateField value="{item.date}"/></td>
+                <td><#amountField value="{item.total}" onchange="{controller.onchange()}"/></td>
+                <td><button title="Supprimer cette ligne" type="button" class="btn btn-default btn-xs" onclick="{controller.removeRow('cardPayments', index)}">
+                    <span class="glyphicon glyphicon-minus"></span>
+                </button></td>
+            </tr>
+        {/foreach}
+        {/if}
+    </tbody>
+    <tfoot>
+        <tr class="active">
+            <td colspan="4">
+                <button title="Ajouter une ligne" type="button" class="btn btn-default btn-xs" onclick="{controller.addCardPayment()}">
+                    <span class="glyphicon glyphicon-plus"></span>
+                </button>
+            </td>
+        </tr>
+    </tfoot>
+    </table>
+</template>
+
 <template id="cashboxDetailsTemplate" ctrl="Ctrl as controller">
     <div class="row">
-    <div class="col-md-4">
+    <div class="col-md-6">
         <#itemsTable title="Billets" image="banknotes" total="{controller.data.total.banknotes}" itemsArray="{controller.data.banknotes}" controller="{controller}"/>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-6">
         <#itemsTable title="Pièces" image="coins" total="{controller.data.total.coins}" itemsArray="{controller.data.coins}" controller="{controller}"/>
     </div>
-    <div class="col-md-4">
+    </div>
+    <div class="row">
+    <div class="col-md-6">
         <#checksTable title="Chèques" image="checks" total="{controller.data.total.checks}" itemsArray="{controller.data.checks}" controller="{controller}"/>
+    </div>
+    <div class="col-md-6">
+        <#cardPaymentsTable title="Carte bancaire" image="card-payments" total="{controller.data.total.cardPayments}" itemsArray="{controller.data.cardPayments}" controller="{controller}"/>
     </div>
     </div>
 </template>

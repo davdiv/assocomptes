@@ -1,5 +1,6 @@
 var SimpleSuggestions = require("../../../utils/simpleSuggestions");
+var defaultLineItems = require("../../../defaultLineItems");
 
-var instance = new SimpleSuggestions([ "Colis alimentaires + lait", "Vêtements", "Epicerie", "Frais", "Légumes", "Café", "Déco", "Pacome", "Autoroute", "Achats (" ]);
+var instance = new SimpleSuggestions(defaultLineItems);
 
 module.exports = instance.onComputeSuggestions;
