@@ -71,7 +71,7 @@ var Ctrl = klass({
 <template id="select" ctrl="Ctrl as c">
     <div class="dropdown {c.open ? 'open':''}">
     <div class="input-group input-group-sm">
-        <span onclick="{c.toggleDropdown()}" class="form-control">
+        <span onclick="{c.toggleDropdown()}" class="form-control" style="white-space: nowrap;">
             {if c.value}<#c.displaySuggestion data="{c.value}" />{/if}
         </span>
         <span class="input-group-btn">

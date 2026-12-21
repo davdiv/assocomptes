@@ -333,3 +333,117 @@ test("readers have no home creation shortcuts and cannot save a directly opened 
     await expect(page.locator(".alert-danger")).toContainText("Vous ne pouvez pas enregistrer ce document.");
     await expect(page).toHaveURL(/\/people\/new\?/);
 });
+
+test("suggests only the 7 items, uses them as default categories, and records card payments like checks", async ({ page, baseURL }) => {
+    await signIn(page, "editor");
+    await openNew(page, "Nouvelle feuille de comptes");
+    await field(page, "Date").fill("15/03/2020");
+
+    const movement = page.locator(".form-group").filter({
+        has: page.getByText("Mouvements de caisse", { exact: true })
+    }).locator("xpath=following-sibling::div[1]");
+    const itemInput = movement.locator(".dropdown input");
+    await itemInput.fill("Colis");
+    await expect(movement.locator(".dropdown-menu li a")).toHaveText(["Pas de suggestion"]);
+    await itemInput.fill("Grasse");
+    await expect(movement.locator(".dropdown-menu li a")).toHaveText(["Alimentation Grasse", "Vêtements Grasse"]);
+    await itemInput.fill("Dons");
+    await expect(movement.locator(".dropdown-menu li a")).toHaveText(["Dons financiers"]);
+    await itemInput.fill("Vallauris");
+    await expect(movement.locator(".dropdown-menu li a")).toHaveText([
+        "Alimentation Vallauris",
+        "Habillement Vallauris",
+        "Ameublement Vallauris",
+        "Café Livres Vallauris"
+    ]);
+    await movement.locator(".dropdown-menu li a", { hasText: "Alimentation Vallauris" }).click();
+    await expect(itemInput).toHaveValue("Alimentation Vallauris");
+    await movement.locator("input").last().fill("35.50");
+
+    await page.getByRole("button", { name: "Détailler le montant réel" }).click();
+    const cardSection = page.locator(".col-md-6").filter({
+        has: page.getByRole("heading", { name: "Carte bancaire", exact: true })
+    });
+    await expect(cardSection).toBeVisible();
+
+    await cardSection.getByTitle("Ajouter une ligne").click();
+    const firstRow = cardSection.locator("tbody tr").nth(0);
+    await expect(firstRow.locator(".dropdown .form-control")).toHaveText("Sumup");
+    await firstRow.locator("td").nth(1).locator("input").fill("15/03/2020");
+    await firstRow.locator("td").nth(2).locator("input").fill("15.50");
+
+    await cardSection.getByTitle("Ajouter une ligne").click();
+    const secondRow = cardSection.locator("tbody tr").nth(1);
+    await secondRow.locator(".dropdown button").click();
+    await secondRow.locator(".dropdown-menu a", { hasText: "Virement bancaire" }).click();
+    await expect(secondRow.locator(".dropdown .form-control")).toHaveText("Virement bancaire");
+    await secondRow.locator("td").nth(1).locator("input").fill("15/03/2020");
+    await secondRow.locator("td").nth(2).locator("input").fill("20.00");
+
+    await expect(cardSection.locator(".block table tr").nth(0)).toContainText("2");
+    await expect(cardSection.locator(".block table tr").nth(1)).toContainText("35.50 €");
+
+    await saveForm(page);
+    await expect(page).toHaveURL(/\/accountSheets\/[\da-f]{24}$/);
+    const sheetUrl = new URL(page.url());
+
+    const viewCardSection = page.locator(".col-md-6").filter({
+        has: page.getByRole("heading", { name: "Carte bancaire", exact: true })
+    });
+    await expect(viewCardSection).toContainText("Sumup");
+    await expect(viewCardSection).toContainText("15.50 €");
+    await expect(viewCardSection).toContainText("Virement bancaire");
+    await expect(viewCardSection).toContainText("20.00 €");
+    await expect(viewCardSection.locator(".block table tr").nth(1)).toContainText("35.50 €");
+
+    await page.reload();
+    await expect(viewCardSection).toContainText("Virement bancaire");
+    await expect(viewCardSection.locator(".block table tr").nth(1)).toContainText("35.50 €");
+
+    await page.goto("/");
+    await page.getByRole("link").filter({ hasText: "Rechercher dans les comptes" }).click();
+    await field(page, "Date de début").fill("15/03/2020");
+    await field(page, "Date de fin").fill("15/03/2020");
+    await page.getByRole("button", { name: "Rechercher", exact: true }).click();
+
+    const simplifiedTable = page.getByRole("heading", { name: "Résumé simplifié" })
+        .locator("xpath=following-sibling::table[1]");
+    await expect(simplifiedTable).toContainText("Alimentation Vallauris");
+    await expect(simplifiedTable).not.toContainText("Autre");
+
+    await page.getByRole("heading", { name: "Contenu de la caisse" })
+        .locator("xpath=following-sibling::p[1]/a").click();
+    const sumCardSection = page.locator(".col-md-6").filter({
+        has: page.getByRole("heading", { name: "Carte bancaire", exact: true })
+    });
+    await expect(sumCardSection).toContainText("Sumup");
+    await expect(sumCardSection).toContainText("Virement bancaire");
+    await expect(sumCardSection.locator(".block table tr").nth(1)).toContainText("35.50 €");
+
+    await page.getByRole("button", { name: "Nouveau dépôt" }).click();
+    await expect(page).toHaveURL(/\/deposits\/new\?/);
+    const depositCardSection = page.locator(".col-md-6").filter({
+        has: page.getByRole("heading", { name: "Carte bancaire", exact: true })
+    });
+    await expect(depositCardSection.locator(".block table tr").nth(0)).toContainText("2");
+    await expect(depositCardSection.locator(".block table tr").nth(1)).toContainText("35.50 €");
+
+    // Rejects invalid card payment type on the server
+    const headers = { Origin: baseURL };
+    const invalid = await page.request.post("/api/account/sheets", {
+        headers,
+        data: {
+            days: [{ date, lines: [{ item: "Dons financiers", amount: 10 }] }],
+            realAmountDetails: {
+                coins: [{ unitValue: 1, number: 0, total: 0 }],
+                banknotes: [{ unitValue: 10, number: 0, total: 0 }],
+                checks: [],
+                cardPayments: [{ type: "invalidType", total: 10 }]
+            }
+        }
+    });
+    expect(invalid.status()).toBe(400);
+
+    await page.goto(sheetUrl.href);
+    await deleteFromView(page);
+});

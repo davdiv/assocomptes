@@ -18,5 +18,8 @@ module.exports = function (res, toBeAdded) {
     if (toBeAdded.checks && toBeAdded.checks.length > 0) {
         res.checks.push.apply(res.checks, toBeAdded.checks);
     }
+    if (toBeAdded.cardPayments && toBeAdded.cardPayments.length > 0) {
+        res.cardPayments.push.apply(res.cardPayments, toBeAdded.cardPayments);
+    }
     return res;
 };

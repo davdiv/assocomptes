@@ -1,0 +1,24 @@
+<script>
+var klass = require("hsp/klass");
+var select = require("../../widgets/select.hsp.js");
+var cardPaymentTypes = require("../../cardPaymentTypes");
+var cardPaymentTypeKeys = Object.keys(cardPaymentTypes).filter(require("../../serialization").isNotMetaData);
+var viewCardPaymentType = require("./view.hsp.js");
+
+var Ctrl = klass({
+    $attributes: {
+        value: {
+            binding: "2-way",
+            type: "object"
+        }
+    }
+});
+</script>
+
+<template id="cardPaymentTypeField" ctrl="Ctrl as c">
+    <#select value="{c.value}" displaySuggestion="{viewCardPaymentType}" suggestions="{cardPaymentTypeKeys}" />
+</template>
+
+<script>
+module.exports = cardPaymentTypeField;
+</script>

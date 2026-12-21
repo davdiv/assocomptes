@@ -26,11 +26,13 @@ module.exports = function (data) {
     var totalCoins = computeTotal(data.coins);
     var totalBanknotes = computeTotal(data.banknotes);
     var totalChecks = computeTotal(data.checks);
-    var general = computeTotal([ totalCoins, totalBanknotes, totalChecks ]);
+    var totalCardPayments = computeTotal(data.cardPayments);
+    var general = computeTotal([ totalCoins, totalBanknotes, totalChecks, totalCardPayments ]);
     data.total = {
         coins : totalCoins,
         banknotes : totalBanknotes,
         checks : totalChecks,
+        cardPayments : totalCardPayments,
         general : general
     };
 };

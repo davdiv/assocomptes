@@ -13,6 +13,7 @@ module.exports = function () {
     return {
         coins : COINS.map(initObject),
         banknotes : BANKNOTES.map(initObject),
-        checks : []
+        checks : [],
+        cardPayments : []
     };
 };

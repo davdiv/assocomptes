@@ -1,0 +1,11 @@
+<script>
+var cardPaymentTypes = require("../../cardPaymentTypes");
+</script>
+
+<template id="viewCardPaymentType" args="data">
+{cardPaymentTypes[data]}
+</template>
+
+<script>
+module.exports = viewCardPaymentType;
+</script>

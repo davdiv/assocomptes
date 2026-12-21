@@ -1,5 +1,7 @@
+var defaultLineItems = require("./defaultLineItems");
+
 module.exports = function() {
-    return {
+    var categories = {
         "Alimentaire": "Alimentaire",
         "Café": "Café",
         "Don": "Don",
@@ -32,5 +34,9 @@ module.exports = function() {
         "Différence": "Différence",
         "Autoroute + essence": "Achats",
         "Autoroute": "Achats"
-    }
+    };
+    defaultLineItems.forEach(function(item) {
+        categories[item] = item;
+    });
+    return categories;
 };
