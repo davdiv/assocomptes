@@ -154,7 +154,7 @@ module.exports = function (sheets, getCategory, config) {
     summaryLines.forEach(function (line) {
         var amount = line.amount;
         var src = config.categoriesAccounts[line.category] || "?";
-        var srcAnalytic = config.tagsAnalyticAccounts[line.tags] || (config.categoriesAnalyticAccounts && config.categoriesAnalyticAccounts[line.category]) || "";
+        var srcAnalytic = (config.categoriesAnalyticAccounts && config.categoriesAnalyticAccounts[line.category]) || config.tagsAnalyticAccounts[line.tags] || "";
         var dst = config.cashboxAccount;
         var dstAnalytic = "";
         if (amount < 0) {
