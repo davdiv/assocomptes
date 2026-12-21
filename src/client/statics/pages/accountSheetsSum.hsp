@@ -217,6 +217,14 @@ var objectValues = function (object) {
                 </div>
             </div>
         {/foreach}
+        {foreach category in Object.keys(config.categoriesAnalyticAccounts).filter(notMetaData)}
+            <div class="row form-group">
+                <label class="col-sm-3 control-label">Numéro de compte analytique pour la catégorie <em>{category}</em></label>
+                <div class="col-sm-5">
+                    <input type="text" value="{config.categoriesAnalyticAccounts[category]}" class="form-control input-sm"/>
+                </div>
+            </div>
+        {/foreach}
         {foreach tag in config.relevantTags}
             <div class="row form-group">
                 <label class="col-sm-3 control-label">Numéro de compte analytique pour le tag <em>{tag}</em></label>
@@ -423,12 +431,12 @@ var objectValues = function (object) {
 
 <template id="displayResults" args="controller">
     {let results = controller.results}
-    {if controller.filterTags || results.tags.length}
     <h3><span class="glyphicon glyphicon-chevron-right"></span> Ecritures comptables</h3>
     <p><a href="#" onclick="{controller.toggleAccountingEntriesConfig($event)}">{if controller.showAccountingEntriesConfig}Masquer les détails{else}Afficher les détails{/if}</a> <button title="Exporter les écritures comptables" class="btn btn-default btn-sm" onclick="{controller.exportAccountingEntries()}"><span class="glyphicon glyphicon-save"></span></button></p>
     {if controller.showAccountingEntriesConfig}
         <#accountingEntriesConfig config="{controller.accountingEntriesConfig}"/>
     {/if}
+    {if controller.filterTags || results.tags.length}
     <h3><span class="glyphicon glyphicon-chevron-right"></span> Filtres</h3>
     <div class="btn-group">
         <button onclick="{controller.clearTags()}" class="btn btn-default {controller.filterTags ? '' : 'active'}">Aucun filtre</button>

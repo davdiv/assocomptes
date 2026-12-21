@@ -447,3 +447,87 @@ test("suggests only the 7 items, uses them as default categories, and records ca
     await page.goto(sheetUrl.href);
     await deleteFromView(page);
 });
+
+test("exports accounting entries for the 7 new categories without tags and adjusts discrepancies", async ({ page, baseURL }) => {
+    await signIn(page, "editor");
+    const headers = { Origin: baseURL };
+    const created = await page.request.post("/api/account/sheets", {
+        headers,
+        data: {
+            days: [{
+                date: { $date: Date.UTC(2020, 3, 10, 12) },
+                lines: [
+                    { item: "Alimentation Vallauris", amount: 10 },
+                    { item: "Café Livres Vallauris", amount: 20 },
+                    { item: "Alimentation Grasse", amount: 30 },
+                    { item: "Dons financiers", amount: 15 }
+                ]
+            }],
+            realAmount: 78,
+            tags: []
+        }
+    });
+    expect(created.status()).toBe(200);
+    const createdSheet = await created.json();
+
+    try {
+        await page.goto("/");
+        await page.getByRole("link").filter({ hasText: "Rechercher dans les comptes" }).click();
+        await field(page, "Date de début").fill("10/04/2020");
+        await field(page, "Date de fin").fill("10/04/2020");
+        await page.getByRole("button", { name: "Rechercher", exact: true }).click();
+
+        const accountingHeading = page.getByRole("heading", { name: "Ecritures comptables" });
+        await expect(accountingHeading).toBeVisible();
+        await accountingHeading.locator("xpath=following-sibling::p[1]/a").click();
+        await field(page, "Exercice comptable").fill("2020");
+
+        const [download] = await Promise.all([
+            page.waitForEvent("download"),
+            page.getByTitle("Exporter les écritures comptables").click()
+        ]);
+        const stream = await download.createReadStream();
+        const chunks = [];
+        for await (const chunk of stream) {
+            chunks.push(chunk);
+        }
+        const content = Buffer.concat(chunks).toString("utf8");
+        const lines = content.split("\r\n");
+
+        expect(content).not.toContain("\t?\t");
+        expect(content).not.toContain("${tags}");
+        expect(content).not.toContain("  04/2020");
+
+        const rows = lines.map((line) => line.split("\t"));
+        const creditRow = (label) => rows.find((cols) => cols[5] === label && cols[4] !== "53000000");
+
+        const alimVal = creditRow("Alimentation Vallauris 04/2020");
+        expect(alimVal).toBeTruthy();
+        expect(alimVal[4]).toBe("75880100");
+        expect(alimVal[8]).toBe("11,00");
+        expect(alimVal[10]).toBe("1");
+
+        const cafeVal = creditRow("Café Livres Vallauris 04/2020");
+        expect(cafeVal).toBeTruthy();
+        expect(cafeVal[4]).toBe("75880400");
+        expect(cafeVal[8]).toBe("21,00");
+        expect(cafeVal[10]).toBe("4");
+
+        const alimGrasse = creditRow("Alimentation Grasse 04/2020");
+        expect(alimGrasse).toBeTruthy();
+        expect(alimGrasse[4]).toBe("75880100");
+        expect(alimGrasse[8]).toBe("31,00");
+        expect(alimGrasse[10]).toBe("2");
+
+        const dons = creditRow("Dons financiers");
+        expect(dons).toBeTruthy();
+        expect(dons[4]).toBe("75400000");
+        expect(dons[8]).toBe("15,00");
+        expect(dons[10]).toBe("");
+    } finally {
+        await page.request.delete(`/api/account/sheets/${createdSheet.id}`, {
+            headers,
+            params: { lastChangeTimestamp: createdSheet.lastChangeTimestamp.$date }
+        });
+    }
+});
