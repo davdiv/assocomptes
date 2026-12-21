@@ -28,6 +28,9 @@ function canChangeLine(config, line) {
 }
 
 function extractRelevantTags(line, config) {
+    if (!line.tags) {
+        return "";
+    }
     return config.relevantTags.filter(function (curTag) {
         return line.tags.indexOf(curTag) > -1;
     }).join(" ");
@@ -47,8 +50,8 @@ function getLineGroup(line, tags, config) {
         };
 
         var groupLabel = config.groupLabel.replace(placeholderRegExp, function (matchedText, param) {
-            return params[param] || matchedText;
-        });
+            return params.hasOwnProperty(param) ? params[param] : matchedText;
+        }).replace(/\s+/g, " ").trim();
 
         return groupLabel;
     }
@@ -151,7 +154,7 @@ module.exports = function (sheets, getCategory, config) {
     summaryLines.forEach(function (line) {
         var amount = line.amount;
         var src = config.categoriesAccounts[line.category] || "?";
-        var srcAnalytic = config.tagsAnalyticAccounts[line.tags] || "";
+        var srcAnalytic = config.tagsAnalyticAccounts[line.tags] || (config.categoriesAnalyticAccounts && config.categoriesAnalyticAccounts[line.category]) || "";
         var dst = config.cashboxAccount;
         var dstAnalytic = "";
         if (amount < 0) {
