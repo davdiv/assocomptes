@@ -118,12 +118,13 @@ module.exports = function (sheets, getCategory, config) {
     var summaryLines = [];
     allLines.forEach(function (line) {
         var tags = extractRelevantTags(line, config);
-        var groupKey = getLineGroup(line, tags, config);
-        if (groupKey) {
+        var groupLabel = getLineGroup(line, tags, config);
+        if (groupLabel) {
+            var groupKey = JSON.stringify([groupLabel, line.category, tags]);
             var group = lineGroups[groupKey];
             if (!group) {
                 group = lineGroups[groupKey] = {
-                    item: groupKey,
+                    item: groupLabel,
                     date: line.date,
                     category: line.category,
                     tags: tags,
